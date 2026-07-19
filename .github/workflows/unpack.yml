@@ -1,0 +1,52 @@
+name: Unpack Dynamo Task
+
+on:
+  push:
+    paths:
+      - ".github/workflows/unpack.yml"
+      - "Dynamo-full-fixed-task.zip"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Verify ZIP exists
+        run: test -f Dynamo-full-fixed-task.zip
+
+      - name: Extract task
+        run: unzip -o Dynamo-full-fixed-task.zip
+
+      - name: Verify expected files
+        run: |
+          test -f log-report/task.toml
+          test -f log-report/instruction.md
+          test -f log-report/environment/Dockerfile
+          test -f log-report/environment/access.log
+          test -f log-report/solution/solve.py
+          test -f log-report/solution/solve.sh
+          test -f log-report/tests/test_outputs.py
+          test -f log-report/tests/test.sh
+          test ! -e log-report/environment/solution_hint.py
+
+      - name: Fix permissions
+        run: chmod +x log-report/solution/solve.sh log-report/tests/test.sh
+
+      - name: Remove ZIP
+        run: rm Dynamo-full-fixed-task.zip
+
+      - name: Commit extracted task
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Unpack Dynamo task"
+          git push
